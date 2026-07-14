@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Şeyma & Hikmet — Galeri</title>
+<title>Şeyma & Hikmet — Anı Gönder</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,500;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <style>
   :root{
@@ -34,34 +36,44 @@
     border:1px solid rgba(124,43,58,.15); border-radius:28px; padding:44px 30px 34px;
     position:relative; box-shadow:0 30px 60px -30px rgba(90,31,43,.35); backdrop-filter:blur(2px);
   }
-  .monogram{ font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; font-size:60px; line-height:1; text-align:center; color:var(--rosewood); margin:0; }
-  .subtitle{ text-align:center; font-size:12.5px; letter-spacing:.3em; text-transform:uppercase; color:#9a7a54; margin:6px 0 18px; }
+  .eyebrow{ text-align:center; letter-spacing:.35em; font-size:11px; color:var(--gold); text-transform:uppercase; margin-bottom:6px; font-weight:500; }
+  .monogram{ font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; font-size:96px; line-height:1; text-align:center; color:var(--rosewood); margin:6px 0 0; }
+  .names{ font-family:'Cormorant Garamond',serif; text-align:center; font-size:34px; color:var(--rosewood-dark); margin:2px 0 2px; font-weight:600; }
+  .subtitle{ text-align:center; font-size:12.5px; letter-spacing:.3em; text-transform:uppercase; color:#9a7a54; margin-bottom:18px; }
   .divider{ width:70px; height:1px; margin:0 auto 22px; background:linear-gradient(90deg, transparent, var(--gold), transparent); }
-  .message{ text-align:center; font-family:'Cormorant Garamond',serif; font-style:italic; font-size:16px; line-height:1.5; color:#5a3c3c; margin-bottom:10px; }
-
-  .lock-wrap input[type=password]{
-    width:100%; padding:14px 16px; border-radius:14px; border:1.5px solid var(--gold-light);
-    font-size:15px; font-family:'Jost',sans-serif; margin:16px 0 8px; text-align:center;
+  .message{ text-align:center; font-family:'Cormorant Garamond',serif; font-style:italic; font-size:19px; line-height:1.55; color:#5a3c3c; margin-bottom:26px; padding:0 4px; }
+  .upload-box{ border:1.5px dashed var(--gold); border-radius:22px; padding:22px 18px 26px; background:rgba(255,255,255,.5); }
+  .picker{
+    display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+    border:1.5px solid var(--rosewood); color:var(--rosewood); background:#fff;
+    border-radius:999px; padding:15px 18px; font-family:'Jost',sans-serif; font-size:15.5px;
+    font-weight:500; cursor:pointer; transition:.2s;
   }
+  .picker:hover{ background:var(--blush); }
+  .picker input{ display:none; }
+  .file-status{ text-align:center; font-size:13.5px; color:#8a6a55; margin:12px 0 4px; min-height:18px; }
+  .previews{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:10px 0 4px; }
+  .previews img, .previews video{ width:56px; height:56px; object-fit:cover; border-radius:10px; border:2px solid #fff; box-shadow:0 3px 8px rgba(0,0,0,.15); }
   .send-btn{
-    width:100%; margin-top:10px; border:none; border-radius:999px; padding:17px 18px;
+    width:100%; margin-top:16px; border:none; border-radius:999px; padding:17px 18px;
     font-family:'Jost',sans-serif; font-size:16.5px; font-weight:600; color:#fff;
     background:linear-gradient(120deg, var(--rosewood) 0%, #a8536a 45%, var(--gold) 130%);
-    cursor:pointer; letter-spacing:.02em; box-shadow:0 14px 30px -12px rgba(124,43,58,.55);
+    cursor:pointer; letter-spacing:.02em; box-shadow:0 14px 30px -12px rgba(124,43,58,.55); transition:.15s transform;
   }
+  .send-btn:active{ transform:scale(.98); }
+  .send-btn:disabled{ opacity:.6; cursor:not-allowed; }
+  .progress-wrap{ display:none; height:6px; border-radius:6px; background:rgba(124,43,58,.12); overflow:hidden; margin-top:14px; }
+  .progress-bar{ height:100%; width:0%; background:linear-gradient(90deg,var(--gold),var(--rosewood)); transition:width .2s; }
   .status-msg{ text-align:center; margin-top:14px; font-size:14px; min-height:20px; }
+  .status-msg.ok{ color:#4a6b3f; }
   .status-msg.err{ color:#a13333; }
-
-  .top-btn{
-    display:block; margin:0 auto 14px; background:none; border:none;
-    color:var(--rosewood); font-size:13px; letter-spacing:.2em; text-transform:uppercase;
-    cursor:pointer; text-decoration:underline;
-  }
-  .gallery-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .gallery-grid .item{ border-radius:14px; overflow:hidden; background:#eee; aspect-ratio:1/1; }
-  .gallery-grid img, .gallery-grid video{ width:100%; height:100%; object-fit:cover; display:block; }
-  .empty-state{ text-align:center; font-family:'Cormorant Garamond',serif; font-style:italic; color:#9a7a54; padding:30px 10px; font-size:17px; }
-  .hidden{ display:none !important; }
+  .footer-links{ display:flex; justify-content:center; gap:22px; margin-top:26px; font-size:13px; }
+  .footer-links a{ color:#9a7a54; text-decoration:underline; cursor:pointer; }
+  .modal-overlay{ display:none; position:fixed; inset:0; background:rgba(58,42,42,.55); align-items:center; justify-content:center; z-index:50; padding:20px; }
+  .modal-box{ background:#fff; border-radius:20px; padding:26px; text-align:center; max-width:320px; width:100%; }
+  .modal-box h3{ font-family:'Cormorant Garamond',serif; color:var(--rosewood-dark); margin-top:0; }
+  #qrcode{ display:flex; justify-content:center; margin:14px 0; }
+  .modal-close{ margin-top:14px; border:none; background:var(--rosewood); color:#fff; padding:10px 22px; border-radius:999px; cursor:pointer; font-family:'Jost',sans-serif; }
 </style>
 </head>
 <body>
@@ -78,35 +90,55 @@
     <circle cx="30" cy="30" r="4" fill="#e6cd8f"/><circle cx="18" cy="46" r="3" fill="#c9a24b"/>
   </svg>
 
-  <!-- PASSWORD SCREEN -->
-  <div id="lockScreen" class="card">
-    <a href="../index.html" class="top-btn">‹ Anı Gönderme Sayfasına Dön</a>
+  <div class="card">
+    <div class="eyebrow">Düğün Anı Galerisi</div>
     <div class="monogram">Ş & H</div>
-    <div class="subtitle">gelin &amp; damat girişi</div>
+    <div class="names">Şeyma &amp; Hikmet</div>
+    <div class="subtitle">bugünün anıları</div>
     <div class="divider"></div>
-    <div class="lock-wrap">
-      <p class="message">Galeriyi görüntülemek için şifreyi girin</p>
-      <input type="password" id="pwInput" placeholder="Şifre">
-      <button class="send-btn" id="pwSubmit">Girişi Onayla</button>
-      <div class="status-msg err" id="pwError"></div>
+
+    <p class="message">
+      Bugünü bizimle paylaştığınız için teşekkür ederiz.<br>
+      Çektiğiniz fotoğraf ve videoları bizimle paylaşır mısınız? 🌸
+    </p>
+
+    <div class="upload-box">
+      <label class="picker">
+        📷 Fotoğraf / Video Seç
+        <input type="file" id="fileInput" accept="image/*,video/*" multiple>
+      </label>
+      <div class="file-status" id="fileStatus"></div>
+      <div class="previews" id="previews"></div>
+
+      <button class="send-btn" id="sendBtn" disabled>🌷 Anıyı Gönder 🌷</button>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div class="footer-links">
+      <a id="openQr">Kare Kod</a>
+      <a href="galeri/">Gelin &amp; Damat Girişi</a>
     </div>
   </div>
+</div>
 
-  <!-- GALLERY SCREEN -->
-  <div id="galleryScreen" class="card hidden">
-    <a href="../index.html" class="top-btn">‹ Anı Gönderme Sayfasına Dön</a>
-    <div style="text-align:center;">
-      <div class="monogram">Ş & H</div>
-      <div class="subtitle">tüm anılar</div>
-    </div>
-    <div id="galleryGrid" class="gallery-grid"></div>
-    <div id="galleryEmpty" class="empty-state hidden">Henüz paylaşılan bir anı yok.</div>
+<div class="modal-overlay" id="qrModal">
+  <div class="modal-box">
+    <h3>Kare Kodu Paylaşın</h3>
+    <div id="qrcode"></div>
+    <p style="font-size:13px;color:#8a6a55;">Misafirleriniz bu kodu okutarak doğrudan anı yükleme sayfasına ulaşır.</p>
+    <button class="modal-close" id="closeQr">Kapat</button>
   </div>
 </div>
 
 <script>
 /* =========================================================================
-   FIREBASE AYARLARI — index.html ile BİREBİR AYNI olmalı.
+   FIREBASE AYARLARI — bu blok galeri.html ile BİREBİR AYNI olmalı,
+   ikisi de aynı Firebase projesine bağlanmalı ki gönderilen anılar
+   galeride görünsün.
    ========================================================================= */
 const firebaseConfig = {
   apiKey: "BURAYA_API_KEY",
@@ -117,71 +149,100 @@ const firebaseConfig = {
   appId: "BURAYA_APP_ID"
 };
 
-const GALLERY_PASSWORD = "203seyma16hikmet";
-
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const storage = firebase.storage();
 
-const lockScreen = document.getElementById('lockScreen');
-const galleryScreen = document.getElementById('galleryScreen');
+let selectedFiles = [];
+const fileInput = document.getElementById('fileInput');
+const previews = document.getElementById('previews');
+const fileStatus = document.getElementById('fileStatus');
+const sendBtn = document.getElementById('sendBtn');
 
-document.getElementById('pwSubmit').addEventListener('click', checkPassword);
-document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key === 'Enter') checkPassword(); });
+fileInput.addEventListener('change', () => {
+  selectedFiles = Array.from(fileInput.files);
+  previews.innerHTML = '';
+  fileStatus.textContent = selectedFiles.length ? `${selectedFiles.length} dosya seçildi` : '';
+  sendBtn.disabled = selectedFiles.length === 0;
+  selectedFiles.forEach(file => {
+    const url = URL.createObjectURL(file);
+    let el;
+    if(file.type.startsWith('video')){ el = document.createElement('video'); el.src = url; el.muted = true; }
+    else { el = document.createElement('img'); el.src = url; }
+    previews.appendChild(el);
+  });
+});
 
-function checkPassword(){
-  const val = document.getElementById('pwInput').value;
-  const errBox = document.getElementById('pwError');
-  if(val === GALLERY_PASSWORD){
-    errBox.textContent = '';
-    document.getElementById('pwInput').value = '';
-    lockScreen.classList.add('hidden');
-    galleryScreen.classList.remove('hidden');
-    loadGallery();
-  } else {
-    errBox.textContent = 'Şifre hatalı, tekrar deneyin.';
-  }
-}
+sendBtn.addEventListener('click', uploadFiles);
 
-async function loadGallery(){
-  const grid = document.getElementById('galleryGrid');
-  const empty = document.getElementById('galleryEmpty');
-  grid.innerHTML = '';
-  empty.classList.add('hidden');
+async function uploadFiles(){
+  if(selectedFiles.length === 0) return;
+  sendBtn.disabled = true;
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const statusMsg = document.getElementById('statusMsg');
+  progressWrap.style.display = 'block';
+  statusMsg.textContent = ''; statusMsg.className = 'status-msg';
+
+  let done = 0;
+  const total = selectedFiles.length;
 
   try {
-    let snap;
-    try {
-      snap = await db.collection('anilar').orderBy('createdAt', 'desc').get();
-    } catch(orderErr){
-      console.warn('[SH-galeri] orderBy sorgusu başarısız, sırasız deneniyor:', orderErr);
-      snap = await db.collection('anilar').get();
+    for(const file of selectedFiles){
+      const path = `anilar/${Date.now()}_${Math.random().toString(36).slice(2)}_${file.name}`;
+      const ref = storage.ref().child(path);
+      const task = ref.put(file);
+
+      await new Promise((resolve, reject) => {
+        task.on('state_changed',
+          snap => {
+            const filePct = snap.bytesTransferred / snap.totalBytes;
+            progressBar.style.width = `${Math.round(((done + filePct) / total) * 100)}%`;
+          },
+          reject,
+          async () => {
+            try {
+              const url = await ref.getDownloadURL();
+              const docRef = await db.collection('anilar').add({
+                url, path,
+                type: file.type.startsWith('video') ? 'video' : 'image',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+              console.log('[SH-galeri] Firestore kaydı oluşturuldu, id:', docRef.id);
+              done++;
+              resolve();
+            } catch(innerErr){
+              console.error('[SH-galeri] Firestore yazma hatası:', innerErr);
+              reject(innerErr);
+            }
+          }
+        );
+      });
     }
-    console.log('[SH-galeri] Galeri sorgusu tamam, belge sayısı:', snap.size);
-    if(snap.empty){
-      empty.classList.remove('hidden');
-      return;
-    }
-    snap.forEach(doc => {
-      const d = doc.data();
-      const item = document.createElement('div');
-      item.className = 'item';
-      if(d.type === 'video'){
-        const v = document.createElement('video');
-        v.src = d.url; v.controls = true;
-        item.appendChild(v);
-      } else {
-        const img = document.createElement('img');
-        img.src = d.url;
-        item.appendChild(img);
-      }
-      grid.appendChild(item);
-    });
+    statusMsg.textContent = 'Anınız için teşekkürler! 💐';
+    statusMsg.classList.add('ok');
   } catch(err){
-    console.error('[SH-galeri] Galeri yüklenemedi:', err);
-    empty.textContent = 'Galeri yüklenemedi: ' + (err && err.message ? err.message : err);
-    empty.classList.remove('hidden');
+    console.error('[SH-galeri] Yükleme hatası:', err);
+    statusMsg.textContent = 'Bir sorun oluştu, lütfen tekrar deneyin.';
+    statusMsg.classList.add('err');
   }
+
+  selectedFiles = []; fileInput.value = ''; previews.innerHTML = ''; fileStatus.textContent = '';
+  sendBtn.disabled = false;
+  setTimeout(() => { progressWrap.style.display = 'none'; progressBar.style.width = '0%'; }, 1200);
 }
+
+const qrModal = document.getElementById('qrModal');
+document.getElementById('openQr').addEventListener('click', () => {
+  qrModal.style.display = 'flex';
+  document.getElementById('qrcode').innerHTML = '';
+  new QRCode(document.getElementById('qrcode'), {
+    text: window.location.href.split('#')[0],
+    width: 190, height: 190,
+    colorDark: '#7c2b3a', colorLight: '#ffffff'
+  });
+});
+document.getElementById('closeQr').addEventListener('click', () => qrModal.style.display = 'none');
 </script>
 </body>
 </html>
